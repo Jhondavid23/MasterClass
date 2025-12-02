@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masterclass 3D - Auditorio Educativo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #4CAF50;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            max-width: 380px;
+        }
+
+        .info-panel h1 {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #4CAF50;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .info-panel p {
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+
+        .specs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .spec-item {
+            background: rgba(76, 175, 80, 0.1);
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+
+        .spec-label {
+            font-size: 10px;
+            color: #4CAF50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .spec-value {
+            font-size: 14px;
+            color: #fff;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            z-index: 100;
+            font-size: 12px;
+        }
+
+        .controls-info p {
+            margin: 5px 0;
+            color: #aaa;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.3), rgba(56, 142, 60, 0.3));
+            color: #4CAF50;
+            padding: 12px 24px;
+            border-radius: 25px;
+            border: 2px solid #4CAF50;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 100;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .feature-list {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            z-index: 100;
+            font-size: 11px;
+            max-width: 200px;
+        }
+
+        .feature-list h3 {
+            font-size: 12px;
+            color: #4CAF50;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .feature-list ul {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 4px 0;
+            color: #aaa;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-list li::before {
+            content: "✓ ";
+            color: #4CAF50;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .loading::after {
+            content: '';
+            display: block;
+            margin: 20px auto;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(76, 175, 80, 0.3);
+            border-top: 4px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .reset-button {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.2);
+            color: #4CAF50;
+            border: 2px solid #4CAF50;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .reset-button:hover {
+            background: rgba(76, 175, 80, 0.4);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="info-panel">
+        <h1>🎓 Masterclass Profesional</h1>
+        <p><strong>Auditorio Educativo</strong></p>
+        <p>Configuración Auditorio - Ambiente Académico</p>
+        
+        <div class="specs-grid">
+            <div class="spec-item">
+                <div class="spec-label">Capacidad</div>
+                <div class="spec-value">50</div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Distribución</div>
+                <div class="spec-value">5×10</div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Escenario</div>
+                <div class="spec-value">6×4m</div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Pantalla</div>
+                <div class="spec-value">4×3m</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="feature-list">
+        <h3>Equipamiento</h3>
+        <ul>
+            <li>50 Sillas (5 filas)</li>
+            <li>Escenario Elevado</li>
+            <li>Pantalla LED 4m</li>
+            <li>Atril Profesional</li>
+            <li>Sistema de Audio</li>
+            <li>Iluminación Pro</li>
+            <li>Pizarra Blanca</li>
+            <li>Mesa de Ponente</li>
+        </ul>
+    </div>
+
+    <div class="controls-info">
+        <p><strong>⚙️ CONTROLES:</strong></p>
+        <p>🖱️ Click + Arrastrar: Rotar vista</p>
+        <p>🔄 Scroll: Zoom In/Out</p>
+        <p>🖱️ Click derecho: Desplazar</p>
+    </div>
+
+
+
+    <button class="reset-button" onclick="resetCamera()">🔄 Resetear Vista</button>
+
+    <div class="loading" id="loading">Cargando masterclass 3D...</div>
+
+    <div id="canvas-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        let camera, controls;
+
+        window.addEventListener('load', function() {
+            console.log('🎓 Iniciando Masterclass 3D...');
+            
+            if (typeof THREE === 'undefined') {
+                document.getElementById('loading').innerHTML = 'Error: Three.js no cargó.<br>Recarga la página.';
+                return;
+            }
+
+            const container = document.getElementById('canvas-container');
+            const loading = document.getElementById('loading');
+
+            // ESCENA
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a1a);
+            scene.fog = new THREE.Fog(0x1a1a1a, 30, 60);
+
+            // CÁMARA
+            camera = new THREE.PerspectiveCamera(
+                60,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(15, 8, 15);
+
+            // RENDERER
+            const renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                alpha: false
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // CONTROLES
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 5;
+            controls.maxDistance = 40;
+            controls.maxPolarAngle = Math.PI / 2.1;
+            controls.target.set(0, 1.5, 0);
+
+            // ==========================================
+            // ILUMINACIÓN
+            // ==========================================
+            
+            // Luz ambiente cálida (educativa)
+            const ambientLight = new THREE.AmbientLight(0xf0f0e8, 0.5);
+            scene.add(ambientLight);
+
+            // Luz direccional principal (simulando ventanas)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 15, 8);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.left = -20;
+            directionalLight.shadow.camera.right = 20;
+            directionalLight.shadow.camera.top = 20;
+            directionalLight.shadow.camera.bottom = -20;
+            scene.add(directionalLight);
+
+            // Iluminación sobre el escenario
+            const stageSpotlight = new THREE.SpotLight(0xffffff, 1.2);
+            stageSpotlight.position.set(0, 8, -6);
+            stageSpotlight.angle = 0.5;
+            stageSpotlight.penumbra = 0.3;
+            stageSpotlight.castShadow = true;
+            stageSpotlight.target.position.set(0, 0.4, -6);
+            scene.add(stageSpotlight);
+            scene.add(stageSpotlight.target);
+
+            // Luces laterales suaves
+            const leftLight = new THREE.PointLight(0xffd700, 0.4, 25);
+            leftLight.position.set(-8, 4, 0);
+            scene.add(leftLight);
+
+            const rightLight = new THREE.PointLight(0xffd700, 0.4, 25);
+            rightLight.position.set(8, 4, 0);
+            scene.add(rightLight);
+
+            // Luz trasera (ambiente)
+            const backLight = new THREE.PointLight(0x87ceeb, 0.3, 20);
+            backLight.position.set(0, 4, 8);
+            scene.add(backLight);
+
+            // ==========================================
+            // AUDITORIO - ESTRUCTURA
+            // ==========================================
+            
+            const roomWidth = 20;
+            const roomDepth = 18;
+            const roomHeight = 6;
+
+            // SUELO - Tipo madera clara (educativo)
+            const floorGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth);
+            const floorMaterial = new THREE.MeshStandardMaterial({
+                color: 0xc8a882,
+                metalness: 0.1,
+                roughness: 0.8
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // PAREDES - Color neutral académico
+            const wallMaterial = new THREE.MeshStandardMaterial({
+                color: 0xe8e8e0,
+                metalness: 0.1,
+                roughness: 0.9
+            });
+
+            // Pared izquierda
+            const wallLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, roomHeight, roomDepth),
+                wallMaterial
+            );
+            wallLeft.position.set(-roomWidth/2, roomHeight/2, 0);
+            wallLeft.receiveShadow = true;
+            scene.add(wallLeft);
+
+            // Pared derecha
+            const wallRight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, roomHeight, roomDepth),
+                wallMaterial
+            );
+            wallRight.position.set(roomWidth/2, roomHeight/2, 0);
+            wallRight.receiveShadow = true;
+            scene.add(wallRight);
+
+            // Pared trasera (detrás del público)
+            const wallBack = new THREE.Mesh(
+                new THREE.BoxGeometry(roomWidth, roomHeight, 0.2),
+                wallMaterial
+            );
+            wallBack.position.set(0, roomHeight/2, roomDepth/2);
+            wallBack.receiveShadow = true;
+            scene.add(wallBack);
+
+            // TECHO - Cielo raso blanco
+            const ceiling = new THREE.Mesh(
+                new THREE.PlaneGeometry(roomWidth, roomDepth),
+                new THREE.MeshStandardMaterial({
+                    color: 0xffffff,
+                    metalness: 0.1,
+                    roughness: 0.9
+                })
+            );
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = roomHeight;
+            ceiling.receiveShadow = true;
+            scene.add(ceiling);
+
+            // PANELES ACÚSTICOS en paredes (decorativos)
+            const panelMaterial = new THREE.MeshStandardMaterial({
+                color: 0x556b2f,
+                metalness: 0.2,
+                roughness: 0.7
+            });
+
+            // Paneles izquierda
+            for (let i = 0; i < 4; i++) {
+                const panel = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.05, 1.5, 1.5),
+                    panelMaterial
+                );
+                panel.position.set(-roomWidth/2 + 0.15, 2.5, -6 + i * 4);
+                scene.add(panel);
+            }
+
+            // Paneles derecha
+            for (let i = 0; i < 4; i++) {
+                const panel = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.05, 1.5, 1.5),
+                    panelMaterial
+                );
+                panel.position.set(roomWidth/2 - 0.15, 2.5, -6 + i * 4);
+                scene.add(panel);
+            }
+
+            // ==========================================
+            // ESCENARIO ELEVADO
+            // ==========================================
+            
+            const stageWidth = 6;
+            const stageDepth = 4;
+            const stageHeight = 0.4;
+
+            const stageMaterial = new THREE.MeshStandardMaterial({
+                color: 0x4a4a4a,
+                metalness: 0.3,
+                roughness: 0.6
+            });
+
+            const stage = new THREE.Mesh(
+                new THREE.BoxGeometry(stageWidth, stageHeight, stageDepth),
+                stageMaterial
+            );
+            stage.position.set(0, stageHeight/2, -roomDepth/2 + stageDepth/2 + 0.5);
+            stage.castShadow = true;
+            stage.receiveShadow = true;
+            scene.add(stage);
+
+            // Borde del escenario (detalle)
+            const stageBorder = new THREE.Mesh(
+                new THREE.BoxGeometry(stageWidth + 0.1, 0.05, stageDepth + 0.1),
+                new THREE.MeshStandardMaterial({
+                    color: 0x2a2a2a,
+                    metalness: 0.6,
+                    roughness: 0.4
+                })
+            );
+            stageBorder.position.set(0, stageHeight + 0.025, stage.position.z);
+            scene.add(stageBorder);
+
+            // Escalones al escenario
+            const stepMaterial = new THREE.MeshStandardMaterial({
+                color: 0x3a3a3a,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+
+            for (let i = 0; i < 2; i++) {
+                const step = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.5, 0.15, 0.3),
+                    stepMaterial
+                );
+                step.position.set(stageWidth/2 + 0.5, 0.075 + i * 0.15, stage.position.z + stageDepth/2 + 0.15 + i * 0.3);
+                step.castShadow = true;
+                scene.add(step);
+            }
+
+            // ==========================================
+            // PANTALLA LED GRANDE
+            // ==========================================
+            
+            const screenWidth = 4;
+            const screenHeight = 3;
+
+            const screenMaterial = new THREE.MeshStandardMaterial({
+                color: 0x001a33,
+                emissive: 0x0066cc,
+                emissiveIntensity: 0.5,
+                metalness: 0.1,
+                roughness: 0.3
+            });
+
+            const screen = new THREE.Mesh(
+                new THREE.BoxGeometry(screenWidth, screenHeight, 0.1),
+                screenMaterial
+            );
+            screen.position.set(0, stageHeight + screenHeight/2 + 0.5, -roomDepth/2 + 0.25);
+            scene.add(screen);
+
+            // Marco de la pantalla
+            const screenFrameMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0a0a0a,
+                metalness: 0.9,
+                roughness: 0.2
+            });
+
+            // Marco superior
+            const frameTop = new THREE.Mesh(
+                new THREE.BoxGeometry(screenWidth + 0.2, 0.1, 0.15),
+                screenFrameMaterial
+            );
+            frameTop.position.set(0, stageHeight + screenHeight + 0.5, screen.position.z);
+            scene.add(frameTop);
+
+            // Marco inferior
+            const frameBottom = new THREE.Mesh(
+                new THREE.BoxGeometry(screenWidth + 0.2, 0.1, 0.15),
+                screenFrameMaterial
+            );
+            frameBottom.position.set(0, stageHeight + 0.5, screen.position.z);
+            scene.add(frameBottom);
+
+            // Marcos laterales
+            const frameSide = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, screenHeight, 0.15),
+                screenFrameMaterial
+            );
+            const frameLeft = frameSide.clone();
+            frameLeft.position.set(-screenWidth/2 - 0.05, stageHeight + screenHeight/2 + 0.5, screen.position.z);
+            scene.add(frameLeft);
+
+            const frameRight = frameSide.clone();
+            frameRight.position.set(screenWidth/2 + 0.05, stageHeight + screenHeight/2 + 0.5, screen.position.z);
+            scene.add(frameRight);
+
+            // ==========================================
+            // ATRIL / PODIO
+            // ==========================================
+            
+            const podiumMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2a2a2a,
+                metalness: 0.6,
+                roughness: 0.4
+            });
+
+            // Base del atril
+            const podiumBase = new THREE.Mesh(
+                new THREE.BoxGeometry(0.6, 0.1, 0.6),
+                podiumMaterial
+            );
+            podiumBase.position.set(-1.5, stageHeight + 0.05, stage.position.z);
+            podiumBase.castShadow = true;
+            scene.add(podiumBase);
+
+            // Columna del atril
+            const podiumColumn = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.05, 1.2, 8),
+                podiumMaterial
+            );
+            podiumColumn.position.set(-1.5, stageHeight + 0.6, stage.position.z);
+            podiumColumn.castShadow = true;
+            scene.add(podiumColumn);
+
+            // Superficie de apoyo (inclinada)
+            const podiumTop = new THREE.Mesh(
+                new THREE.BoxGeometry(0.5, 0.05, 0.4),
+                podiumMaterial
+            );
+            podiumTop.position.set(-1.5, stageHeight + 1.2, stage.position.z - 0.1);
+            podiumTop.rotation.x = -0.3;
+            podiumTop.castShadow = true;
+            scene.add(podiumTop);
+
+            // ==========================================
+            // MESA DEL PONENTE
+            // ==========================================
+            
+            const tableMaterial = new THREE.MeshStandardMaterial({
+                color: 0x8b4513,
+                metalness: 0.2,
+                roughness: 0.6
+            });
+
+            // Superficie de la mesa
+            const tableTop = new THREE.Mesh(
+                new THREE.BoxGeometry(2, 0.05, 0.8),
+                tableMaterial
+            );
+            tableTop.position.set(1.5, stageHeight + 0.75, stage.position.z);
+            tableTop.castShadow = true;
+            scene.add(tableTop);
+
+            // Patas de la mesa
+            const legMaterial = new THREE.MeshStandardMaterial({
+                color: 0x654321,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+
+            const legPositions = [
+                [-0.9, 0.35, 0.35], [0.9, 0.35, 0.35],
+                [-0.9, 0.35, -0.35], [0.9, 0.35, -0.35]
+            ];
+
+            legPositions.forEach(pos => {
+                const leg = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8),
+                    legMaterial
+                );
+                leg.position.set(1.5 + pos[0], stageHeight + pos[1], stage.position.z + pos[2]);
+                leg.castShadow = true;
+                scene.add(leg);
+            });
+
+            // ==========================================
+            // PIZARRA BLANCA
+            // ==========================================
+            
+            const whiteboardMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                metalness: 0.4,
+                roughness: 0.2
+            });
+
+            const whiteboard = new THREE.Mesh(
+                new THREE.BoxGeometry(2, 1.5, 0.05),
+                whiteboardMaterial
+            );
+            whiteboard.position.set(stageWidth/2 - 1.2, stageHeight + 1.2, stage.position.z);
+            whiteboard.castShadow = true;
+            scene.add(whiteboard);
+
+            // Marco de la pizarra
+            const boardFrameMaterial = new THREE.MeshStandardMaterial({
+                color: 0x3a3a3a,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+
+            // Marco alrededor de la pizarra
+            const boardFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, 1.6, 0.08),
+                boardFrameMaterial
+            );
+            boardFrame.position.set(whiteboard.position.x, whiteboard.position.y, whiteboard.position.z - 0.05);
+            scene.add(boardFrame);
+
+            // ==========================================
+            // 50 SILLAS EN MATRIZ (AUDITORIO)
+            // ==========================================
+            
+            const chairMaterial = new THREE.MeshStandardMaterial({
+                color: 0x2c5f2d,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+
+            const chairCushionMaterial = new THREE.MeshStandardMaterial({
+                color: 0x4CAF50,
+                metalness: 0.1,
+                roughness: 0.8
+            });
+
+            function createChair(x, z, rotation) {
+                const chair = new THREE.Group();
+                
+                // Asiento
+                const seat = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.5, 0.1, 0.5),
+                    chairCushionMaterial
+                );
+                seat.position.y = 0.45;
+                chair.add(seat);
+                
+                // Respaldo
+                const back = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.5, 0.6, 0.1),
+                    chairMaterial
+                );
+                back.position.y = 0.75;
+                back.position.z = -0.2;
+                chair.add(back);
+                
+                // Patas
+                const legGeometry = new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8);
+                const legPositions = [
+                    [-0.2, 0.2, 0.2], [0.2, 0.2, 0.2],
+                    [-0.2, 0.2, -0.2], [0.2, 0.2, -0.2]
+                ];
+                
+                legPositions.forEach(pos => {
+                    const leg = new THREE.Mesh(legGeometry, chairMaterial);
+                    leg.position.set(pos[0], pos[1], pos[2]);
+                    chair.add(leg);
+                });
+                
+                chair.position.set(x, 0, z);
+                chair.rotation.y = rotation;
+                chair.castShadow = true;
+                chair.receiveShadow = true;
+                
+                return chair;
+            }
+
+            // DISTRIBUCIÓN EN MATRIZ: 5 filas x 10 columnas = 50 sillas
+            const numRows = 5;
+            const numColumns = 10;
+            const chairSpacing = 0.8;  // Espacio entre sillas
+            const rowSpacing = 1.0;     // Espacio entre filas
+            
+            // Calcular posición inicial (centrado)
+            const totalWidth = (numColumns - 1) * chairSpacing;
+            const totalDepth = (numRows - 1) * rowSpacing;
+            const startX = -totalWidth / 2;
+            const startZ = 2;  // Empezar desde la posición 2 metros frente al escenario
+
+            // Crear matriz de sillas
+            for (let row = 0; row < numRows; row++) {
+                for (let col = 0; col < numColumns; col++) {
+                    const x = startX + (col * chairSpacing);
+                    const z = startZ + (row * rowSpacing);
+                    const chair = createChair(x, z, Math.PI);  // Todas mirando al frente
+                    scene.add(chair);
+                }
+            }
+
+            // Pasillo central (opcional - visual)
+            // Ajustar las sillas para crear un pasillo en el medio
+            const halfColumns = Math.floor(numColumns / 2);
+            const aisleWidth = 0.5;  // Ancho del pasillo
+            
+            // Reposicionar mitad derecha para crear pasillo
+            scene.children.forEach(child => {
+                if (child.type === 'Group' && child.position.x > 0) {
+                    child.position.x += aisleWidth;
+                }
+            });
+
+            // ==========================================
+            // SISTEMA DE SONIDO (BAFLES)
+            // ==========================================
+            
+            const speakerMaterial = new THREE.MeshStandardMaterial({
+                color: 0x0a0a0a,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+
+            function createSpeaker(x, y, z, scale = 1) {
+                const speaker = new THREE.Group();
+                
+                // Caja del bafle
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.4 * scale, 0.6 * scale, 0.3 * scale),
+                    speakerMaterial
+                );
+                speaker.add(box);
+                
+                // Rejilla
+                const grill = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.35 * scale, 0.5 * scale, 0.05 * scale),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x1a1a1a,
+                        metalness: 0.8,
+                        roughness: 0.2
+                    })
+                );
+                grill.position.z = 0.15 * scale;
+                speaker.add(grill);
+                
+                speaker.position.set(x, y, z);
+                speaker.castShadow = true;
+                
+                return speaker;
+            }
+
+            // Bafles principales (esquinas frontales)
+            const speaker1 = createSpeaker(-8, 1.5, -7, 1.2);
+            speaker1.rotation.y = Math.PI / 4;
+            scene.add(speaker1);
+
+            const speaker2 = createSpeaker(8, 1.5, -7, 1.2);
+            speaker2.rotation.y = -Math.PI / 4;
+            scene.add(speaker2);
+
+            // Bafles traseros
+            const speaker3 = createSpeaker(-7, 1.2, 7, 1);
+            scene.add(speaker3);
+
+            const speaker4 = createSpeaker(7, 1.2, 7, 1);
+            scene.add(speaker4);
+
+            // ==========================================
+            // REFLECTORES EN EL TECHO
+            // ==========================================
+            
+            const spotlightHousingMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a1a,
+                metalness: 0.9,
+                roughness: 0.2
+            });
+
+            // 4 reflectores principales
+            const spotlightPositions = [
+                [-3, 5.5, -4], [3, 5.5, -4],
+                [-3, 5.5, 2], [3, 5.5, 2]
+            ];
+
+            spotlightPositions.forEach(pos => {
+                // Carcasa del reflector
+                const housing = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.15, 0.2, 0.3, 8),
+                    spotlightHousingMaterial
+                );
+                housing.position.set(pos[0], pos[1], pos[2]);
+                housing.rotation.x = Math.PI / 2;
+                scene.add(housing);
+
+                // Luz del reflector
+                const spotlight = new THREE.SpotLight(0xffffff, 0.4);
+                spotlight.position.set(pos[0], pos[1], pos[2]);
+                spotlight.angle = 0.4;
+                spotlight.penumbra = 0.4;
+                spotlight.decay = 2;
+                spotlight.distance = 15;
+                spotlight.target.position.set(pos[0], 0, pos[2] + 2);
+                scene.add(spotlight);
+                scene.add(spotlight.target);
+            });
+
+            // ==========================================
+            // DECORACIÓN ADICIONAL
+            // ==========================================
+
+            // Alfombra en el escenario
+            const carpetMaterial = new THREE.MeshStandardMaterial({
+                color: 0x8b0000,
+                metalness: 0.1,
+                roughness: 0.9
+            });
+
+            const carpet = new THREE.Mesh(
+                new THREE.PlaneGeometry(stageWidth - 0.5, stageDepth - 0.5),
+                carpetMaterial
+            );
+            carpet.rotation.x = -Math.PI / 2;
+            carpet.position.set(0, stageHeight + 0.01, stage.position.z);
+            carpet.receiveShadow = true;
+            scene.add(carpet);
+
+            // Plantas decorativas (esquinas)
+            const plantMaterial = new THREE.MeshStandardMaterial({
+                color: 0x228b22,
+                metalness: 0.1,
+                roughness: 0.9
+            });
+
+            function createPlant(x, z) {
+                const plant = new THREE.Group();
+                
+                // Maceta
+                const pot = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.2, 0.15, 0.3, 8),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x654321,
+                        metalness: 0.3,
+                        roughness: 0.8
+                    })
+                );
+                pot.position.y = 0.15;
+                plant.add(pot);
+                
+                // Hojas (simplificadas)
+                for (let i = 0; i < 5; i++) {
+                    const leaf = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.15, 8, 8),
+                        plantMaterial
+                    );
+                    const angle = (Math.PI * 2 / 5) * i;
+                    leaf.position.set(
+                        Math.cos(angle) * 0.1,
+                        0.4 + Math.random() * 0.2,
+                        Math.sin(angle) * 0.1
+                    );
+                    plant.add(leaf);
+                }
+                
+                plant.position.set(x, 0, z);
+                return plant;
+            }
+
+            // Plantas en esquinas
+            scene.add(createPlant(-9, -8));
+            scene.add(createPlant(9, -8));
+
+            // Grid de referencia (opcional)
+            const gridHelper = new THREE.GridHelper(30, 30, 0x333333, 0x222222);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+
+            loading.style.display = 'none';
+            console.log('✅ Masterclass cargada exitosamente!');
+            console.log('📊 Elementos: 50 sillas en matriz (5x10), Escenario, Pantalla, Atril, Mesa, Pizarra, Sonido');
+
+            // ==========================================
+            // ANIMACIÓN
+            // ==========================================
+            
+            let time = 0;
+            
+            function animate() {
+                requestAnimationFrame(animate);
+                time += 0.01;
+                
+                // Animación sutil de la pantalla
+                if (screen.material.emissive) {
+                    screen.material.emissiveIntensity = 0.5 + Math.sin(time) * 0.1;
+                }
+                
+                controls.update();
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            // ==========================================
+            // RESPONSIVE
+            // ==========================================
+            
+            window.addEventListener('resize', function() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        });
+
+        // Función para resetear la cámara
+        function resetCamera() {
+            if (camera && controls) {
+                camera.position.set(15, 8, 15);
+                controls.target.set(0, 1.5, 0);
+                controls.update();
+            }
+        }
+    </script>
+</body>
+</html>
