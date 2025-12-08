@@ -242,6 +242,7 @@
             <li>Iluminación Pro</li>
             <li>Pizarra Blanca</li>
             <li>Mesa de Ponente</li>
+            <li>Puerta de Salida</li>
         </ul>
     </div>
 
@@ -251,7 +252,6 @@
         <p>🔄 Scroll: Zoom In/Out</p>
         <p>🖱️ Click derecho: Desplazar</p>
     </div>
-
 
 
     <button class="reset-button" onclick="resetCamera()">🔄 Resetear Vista</button>
@@ -408,6 +408,130 @@
             wallBack.position.set(0, roomHeight/2, roomDepth/2);
             wallBack.receiveShadow = true;
             scene.add(wallBack);
+
+            // ==========================================
+            // PUERTA DE SALIDA
+            // ==========================================
+            
+            const doorWidth = 1.2;
+            const doorHeight = 2.2;
+            const doorDepth = 0.15;
+            
+            // Marco de la puerta (hueco en la pared)
+            const doorFrameMaterial = new THREE.MeshStandardMaterial({
+                color: 0x3a3a3a,
+                metalness: 0.6,
+                roughness: 0.4
+            });
+            
+            // Marco superior de la puerta
+            const doorFrameTop = new THREE.Mesh(
+                new THREE.BoxGeometry(doorWidth + 0.2, 0.15, doorDepth + 0.1),
+                doorFrameMaterial
+            );
+            doorFrameTop.position.set(0, doorHeight + 0.075, roomDepth/2 - 0.05);
+            doorFrameTop.castShadow = true;
+            scene.add(doorFrameTop);
+            
+            // Marco izquierdo de la puerta
+            const doorFrameLeft = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, doorHeight, doorDepth + 0.1),
+                doorFrameMaterial
+            );
+            doorFrameLeft.position.set(-doorWidth/2 - 0.05, doorHeight/2, roomDepth/2 - 0.05);
+            doorFrameLeft.castShadow = true;
+            scene.add(doorFrameLeft);
+            
+            // Marco derecho de la puerta
+            const doorFrameRight = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, doorHeight, doorDepth + 0.1),
+                doorFrameMaterial
+            );
+            doorFrameRight.position.set(doorWidth/2 + 0.05, doorHeight/2, roomDepth/2 - 0.05);
+            doorFrameRight.castShadow = true;
+            scene.add(doorFrameRight);
+            
+            // Puerta (madera)
+            const doorMaterial = new THREE.MeshStandardMaterial({
+                color: 0x8b4513,
+                metalness: 0.2,
+                roughness: 0.7
+            });
+            
+            const door = new THREE.Mesh(
+                new THREE.BoxGeometry(doorWidth, doorHeight, doorDepth),
+                doorMaterial
+            );
+            door.position.set(0, doorHeight/2, roomDepth/2);
+            door.castShadow = true;
+            scene.add(door);
+            
+            // Manija de la puerta
+            const handleMaterial = new THREE.MeshStandardMaterial({
+                color: 0xcccccc,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            
+            const handle = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.04, 0.04, 0.15, 8),
+                handleMaterial
+            );
+            handle.rotation.z = Math.PI / 2;
+            handle.position.set(doorWidth/2 - 0.15, doorHeight/2, roomDepth/2 + doorDepth/2 + 0.02);
+            handle.castShadow = true;
+            scene.add(handle);
+            
+            // Cartel de SALIDA (verde iluminado)
+            const exitSignMaterial = new THREE.MeshStandardMaterial({
+                color: 0x00ff00,
+                emissive: 0x00ff00,
+                emissiveIntensity: 0.8,
+                metalness: 0.1,
+                roughness: 0.3
+            });
+            
+            const exitSign = new THREE.Mesh(
+                new THREE.BoxGeometry(0.6, 0.25, 0.05),
+                exitSignMaterial
+            );
+            exitSign.position.set(0, doorHeight + 0.4, roomDepth/2 - 0.1);
+            scene.add(exitSign);
+            
+            // Texto "SALIDA" en el cartel
+            const exitTextMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xffffff,
+                emissiveIntensity: 0.5
+            });
+            
+            // Simular texto con rectángulos pequeños (letras simplificadas)
+            const letterWidth = 0.06;
+            const letterHeight = 0.15;
+            const letterSpacing = 0.08;
+            
+            // S A L I D A (6 letras)
+            const word = "SALIDA";
+            const signTotalWidth = (word.length - 1) * letterSpacing;
+            const signStartX = -signTotalWidth / 2;
+            
+            for (let i = 0; i < word.length; i++) {
+                const letter = new THREE.Mesh(
+                    new THREE.BoxGeometry(letterWidth, letterHeight, 0.02),
+                    exitTextMaterial
+                );
+                letter.position.set(
+                    signStartX + i * letterSpacing,
+                    doorHeight + 0.4,
+                    roomDepth/2 - 0.08
+                );
+                scene.add(letter);
+            }
+            
+            // Luz de emergencia sobre la puerta
+            const emergencyLight = new THREE.PointLight(0x00ff00, 0.4, 5);
+            emergencyLight.position.set(0, doorHeight + 0.4, roomDepth/2 - 0.3);
+            scene.add(emergencyLight);
 
             // TECHO - Cielo raso blanco
             const ceiling = new THREE.Mesh(
@@ -927,7 +1051,7 @@
 
             loading.style.display = 'none';
             console.log('✅ Masterclass cargada exitosamente!');
-            console.log('📊 Elementos: 50 sillas en matriz (5x10), Escenario, Pantalla, Atril, Mesa, Pizarra, Sonido');
+            console.log('📊 Elementos: 50 sillas en matriz (5x10), Escenario, Pantalla, Atril, Mesa, Pizarra, Sonido, Puerta de Salida');
 
             // ==========================================
             // ANIMACIÓN
